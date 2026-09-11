@@ -39,7 +39,7 @@ async def healthz():
 async def metadata():
     """Bot metadata endpoint displaying team information and architecture approach."""
     return {
-        "team_name": "Antigravity AI",
+        "team_name": "Arpit AI",
         "team_members": [
             "Arpit Raikwar",
             "Solo Developer"
