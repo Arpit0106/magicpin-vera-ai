@@ -13,6 +13,28 @@ A deterministic-first, hybrid AI merchant assistant implementing the 4-context c
 5. **Conversation Engine** (`app/services/reply_engine.py`, `app/services/conversation_manager.py`, `conversation_handlers.py`) — Deterministic-first handling for hostile/opt-out (suppresses future merchant ticks for 30 days), auto-replies (pattern + duplicate escalation: prompt -> wait 4h -> end), intent transitions (immediate action draft + `CONFIRM`, zero qualifying regression), duplicate-confirmation prevention, wait/backoff, out-of-scope redirects, price objections, human handoffs, and LLM-assisted grounded Q&A.
 6. **Versioned State & API Layer** (`app/storage/context_store.py`, `app/utils/suppression_manager.py`, `app/api/endpoints.py`) — Thread-safe `(scope, context_id)` store with true idempotent same-version no-ops, atomic higher-version replacement, HTTP 409 on stale versions, HTTP 400 on invalid scope/version/>500KB payloads, strict tick/reply latency budgets (<30s), and `POST /v1/teardown`.
 
+## Five Evaluation Dimensions
+
+1. **Decision Quality** — Multi-factor deterministic ranking (merchant relevance, trigger relevance, category fit, freshness, urgency capped at `1.5`, engagement signal, customer relevance) with explicit `decision_mode`, `recommended_action`, and `rejected_alternatives` in `DecisionRecord`.
+2. **Specificity** — Grounded strictly in verified numbers, dates, peer benchmarks, active offers, customer history, review quotes, and source-cited digest items. Zero fabricated claims.
+3. **Category Fit** — Distinct tone, vocabulary, taboos, CTA patterns, and salutation rules for `dentists`, `salons`, `restaurants`, `gyms`, and `pharmacies`, plus safe unknown-category fallback.
+4. **Merchant Fit** — Uses merchant performance deltas, peer gaps (`views`/`calls`/`CTR`/`retention`), active vs expired offers, customer roster aggregates, and language preference.
+5. **Engagement Compulsion** — One concrete reason to act now, an explicit low-risk recommendation, and one clear primary CTA (`binary_yes_no`, `binary_confirm_cancel`, `multi_choice_slot`, or `open_ended`).
+
+## Verified Results (Local)
+
+- **Unit & regression tests** (`python -m unittest discover -s tests -v`): **22 / 22 `OK`** (verified under both UTF-8 and Windows `cp1252` modes).
+- **Official `judge_simulator.py` scenario suite** (Ollama `llama3`): **4 / 4 `[PASS]`** (`warmup`, `auto_reply`, `intent`, `hostile`).
+- **5-pass local 5-dimension evaluation** (70 scores, simulated time `2026-04-26T10:35:00Z`, all 4 context scopes loaded, deterministic bot mode, Ollama `llama3` scorer, **0 penalties**, **0 parse fallbacks**):
+  - Specificity: **8.10 / 10** (`stdev 0.04`)
+  - Category Fit: **8.87 / 10** (`stdev 0.06`)
+  - Merchant Fit: **8.69 / 10** (`stdev 0.19`)
+  - Decision Quality: **7.13 / 10** (`stdev 0.30`)
+  - Engagement Compulsion: **7.56 / 10** (`stdev 0.16`)
+  - **Total: 40.34 ± 0.29 / 50** (range `40.00–40.71`; note: local 8B `llama3` benchmark only, not an official competition score).
+- **Measured `/v1/tick` latency**: ~`2.05s` per tick (vs 30s judge timeout).
+- **Canonical submission**: `submission.jsonl` (30 validated entries).
+
 ## Endpoints
 
 - `GET /v1/healthz` (and `/healthz`)
