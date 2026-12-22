@@ -30,11 +30,27 @@ from dataset import generate_dataset  # noqa: E402
 from main import app  # noqa: E402
 
 
+def _load_seeds_utf8(seed_dir: Path):
+    """Read seed JSON files explicitly as UTF-8 (avoids Windows cp1252 mojibake on '₹')."""
+    categories = {}
+    for f in (seed_dir / "categories").glob("*.json"):
+        with open(f, encoding="utf-8") as fp:
+            data = json.load(fp)
+            categories[data["slug"]] = data
+    with open(seed_dir / "merchants_seed.json", encoding="utf-8") as fp:
+        merchants = json.load(fp)["merchants"]
+    with open(seed_dir / "customers_seed.json", encoding="utf-8") as fp:
+        customers = json.load(fp)["customers"]
+    with open(seed_dir / "triggers_seed.json", encoding="utf-8") as fp:
+        triggers = json.load(fp)["triggers"]
+    return categories, merchants, customers, triggers
+
+
 def _load_expanded() -> Dict[str, Any]:
     import random
 
     rnd = random.Random(generate_dataset.SEED)
-    categories, m_seeds, c_seeds, t_seeds = generate_dataset.load_seeds(ROOT / "dataset")
+    categories, m_seeds, c_seeds, t_seeds = _load_seeds_utf8(ROOT / "dataset")
     merchants = generate_dataset.expand_merchants(m_seeds, rnd)
     customers = generate_dataset.expand_customers(c_seeds, merchants, rnd)
     triggers = generate_dataset.expand_triggers(t_seeds, merchants, customers, rnd)

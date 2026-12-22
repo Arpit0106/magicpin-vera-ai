@@ -22,7 +22,18 @@ def main() -> None:
     os.environ["BOT_USE_LLM"] = "true" if use_llm else "false"
 
     rnd = random.Random(generate_dataset.SEED)
-    categories, m_seeds, c_seeds, t_seeds = generate_dataset.load_seeds(ROOT / "dataset")
+    seed_dir = ROOT / "dataset"
+    categories = {}
+    for f in (seed_dir / "categories").glob("*.json"):
+        with open(f, encoding="utf-8") as fp:
+            data = json.load(fp)
+            categories[data["slug"]] = data
+    with open(seed_dir / "merchants_seed.json", encoding="utf-8") as fp:
+        m_seeds = json.load(fp)["merchants"]
+    with open(seed_dir / "customers_seed.json", encoding="utf-8") as fp:
+        c_seeds = json.load(fp)["customers"]
+    with open(seed_dir / "triggers_seed.json", encoding="utf-8") as fp:
+        t_seeds = json.load(fp)["triggers"]
     merchants = generate_dataset.expand_merchants(m_seeds, rnd)
     customers = generate_dataset.expand_customers(c_seeds, merchants, rnd)
     triggers = generate_dataset.expand_triggers(t_seeds, merchants, customers, rnd)
